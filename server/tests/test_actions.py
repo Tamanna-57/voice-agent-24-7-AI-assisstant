@@ -249,13 +249,17 @@ def test_later_in_one_minute_sets_a_reminder_with_its_exercise(api):
     assert stored["exercise"]["title"] == "Walk with your music"  # written in the background
 
 
-def test_later_at_six_uses_the_users_clock(api):
+@pytest.mark.parametrize("hour, minute, expect", [(10, 0, "at 6:00 pm"), (17, 22, "in 38 minutes")])
+def test_later_at_six_uses_the_users_clock(api, monkeypatch, hour, minute, expect):
     client, state = api
+    ist = timezone(timedelta(minutes=330))
+    now = datetime(2026, 6, 10, hour, minute, tzinfo=ist)
+    monkeypatch.setattr(time, "time", now.timestamp)  # the wording depends on how far off 6 pm is
     state["decide"] = {"decision": "later", "minutes": 0, "clock": "18:00"}
     res = chat(client, answer("later, at 6"), {"mode": "offer", "action": ACTION}, tz_offset=330)
-    due = datetime.fromtimestamp(res["action"]["reminder"]["due_at"], timezone(timedelta(minutes=330)))
-    assert (due.hour, due.minute) == (18, 0)
-    assert "6:00 pm" in res["reply"]
+    due = datetime.fromtimestamp(res["action"]["reminder"]["due_at"], ist)
+    assert due == now.replace(hour=18, minute=0)
+    assert f"check in with you {expect}." in res["reply"]
 
 
 def test_later_without_a_time_asks_for_one(api):
