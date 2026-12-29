@@ -11,6 +11,7 @@ import json
 import os
 import re
 import sqlite3
+import tempfile
 import time
 from contextlib import contextmanager
 from pathlib import Path
@@ -19,7 +20,14 @@ from google.genai import types
 
 import safety
 
-DB_PATH = Path(os.getenv("MEMORY_DB", Path(__file__).parent / "memory.db"))
+
+
+def default_db(folder: Path = Path(__file__).parent) -> Path:
+    """memory.db next to this file, or in the temp folder where the code is read-only (Vercel: not kept for long)."""
+    return (folder if os.access(folder, os.W_OK) else Path(tempfile.gettempdir())) / "memory.db"
+
+
+DB_PATH = Path(os.getenv("MEMORY_DB") or default_db())
 MAX_MEMORIES = 40  # per user; oldest go first. Keeps the system prompt short.
 USER_ID = re.compile(r"^[A-Za-z0-9-]{8,64}$")
 

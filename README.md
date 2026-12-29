@@ -36,6 +36,13 @@ npm run dev
 
 Open http://localhost:5173 **in Chrome**, slide **Start Now**, and allow the microphone.
 
+## Deploy on Vercel
+
+`vercel.json` runs both parts in one project: the frontend at `/` and the backend at `/api`. Set `GEMINI_API_KEY` (and any other settings from `server/.env.example`) under **Project → Settings → Environment Variables**, then redeploy.
+
+- **Memories, reminders and outcomes don't last there.** Vercel's disk is read-only, so SQLite falls back to a temp folder that is wiped whenever an instance is recycled and isn't shared between instances. Keeping them needs a hosted database.
+- **The site is public and has no login**, so anyone with the link uses your API quota.
+
 ## Checking each step
 
 | Step | How to test | Done when |

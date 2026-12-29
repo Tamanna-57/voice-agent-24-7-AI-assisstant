@@ -1,6 +1,8 @@
 import asyncio
 import os
+import tempfile
 import uuid
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -260,3 +262,9 @@ def test_live_remembers_a_detail(monkeypatch, tmp_path):
     assert any("Biscuit" in m["text"] for m in memory.list_memories(USER)), found
     greeting = asyncio.run(memory.gemini_greeting(gemini, main.MEMORY_MODEL, USER))
     assert any(w in greeting.lower() for w in ("biscuit", "vet", "dog")), greeting
+
+
+def test_database_moves_to_the_temp_folder_when_the_code_is_read_only(tmp_path, monkeypatch):
+    assert memory.default_db(tmp_path) == tmp_path / "memory.db"
+    monkeypatch.setattr(memory.os, "access", lambda *_: False)
+    assert memory.default_db(tmp_path) == Path(tempfile.gettempdir()) / "memory.db"
